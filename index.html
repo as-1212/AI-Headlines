@@ -1,0 +1,219 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HeadlinesAI Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #121212;
+            color: #f5f5f5;
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .form-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e63946;
+            border-radius: 8px;
+            background-color: #1e1e1e;
+            color: #f5f5f5;
+            font-size: 1rem;
+        }
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+        }
+        input[type="radio"] {
+            appearance: none;
+            width: 1.2rem;
+            height: 1.2rem;
+            border: 2px solid #e63946;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+            position: relative;
+            cursor: pointer;
+        }
+        input[type="radio"]:checked::after {
+            content: '';
+            position: absolute;
+            width: 0.6rem;
+            height: 0.6rem;
+            background-color: #e63946;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        button {
+            width: 100%;
+            padding: 1rem;
+            background-color: #e63946;
+            color: #f5f5f5;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #ff4d5a;
+        }
+        #result {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            border: 2px solid #e63946;
+            white-space: pre-wrap;
+        }
+        .loading, .error {
+            text-align: center;
+            color: #e63946;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="form-header">
+            <h1>HeadlinesAI Generator</h1>
+        </header>
+
+        <form id="headlinesForm">
+            <div class="form-group">
+                <label for="companyName">Company Name</label>
+                <input type="text" id="companyName" name="companyName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="product">Product</label>
+                <input type="text" id="product" name="product" required>
+            </div>
+
+            <div class="form-group">
+                <label>Platform</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="youtube" name="platform" value="youtube" required>
+                        <label for="youtube">YouTube</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="medium" name="platform" value="medium">
+                        <label for="medium">Medium</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="reddit" name="platform" value="reddit">
+                        <label for="reddit">Reddit</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="indiehackers" name="platform" value="indiehackers">
+                        <label for="indiehackers">IndieHackers</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="blog" name="platform" value="blog">
+                        <label for="blog">Blog</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Content Type</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="headlines" name="contentType" value="headlines" required>
+                        <label for="headlines">Headlines</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="cta" name="contentType" value="cta">
+                        <label for="cta">Call to Action</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit">Generate Content</button>
+        </form>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('headlinesForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Get form data
+            const formData = {
+                companyName: document.getElementById('companyName').value,
+                product: document.getElementById('product').value,
+                platform: document.querySelector('input[name="platform"]:checked').value,
+                contentType: document.querySelector('input[name="contentType"]:checked').value
+            };
+
+            // Show loading message
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="loading">Generating content...</div>';
+
+            try {
+                // Send request to server
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to generate content');
+                }
+
+                const data = await response.json();
+                
+                // Update result section with generated content
+                resultDiv.innerHTML = `
+                    <h2>Generated ${formData.contentType}:</h2>
+                    <p>${data.content}</p>
+                `;
+
+            } catch (error) {
+                // Handle errors
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <p>An error occurred while generating content. Please try again.</p>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
